@@ -1,0 +1,83 @@
+package mi.estacionamiento.ejemplo
+
+import io.sarl.api.core.Initialize
+import io.sarl.api.core.Lifecycle
+import io.sarl.api.core.Logging
+import io.sarl.api.core.DefaultContextInteractions
+import io.sarl.api.core.Destroy
+import java.util.Map
+import mi.estacionamiento.ejemplo.AutoLlegaEvent
+import mi.estacionamiento.ejemplo.EstacionamientoLlenoEvent
+
+agent EstacionamientoAgent {
+	uses Logging, Lifecycle, DefaultContextInteractions
+
+	var capacidadMaxima = 20 // Valor por defecto
+	var autosEstacionados = 0
+	var estacionamientoLlenoNotificado = false
+	var autosRechazados = 0
+	var tiempoInicio : long = 0L
+	var tiempoLlenado : long = 0L
+	var primerAutoRegistrado = false
+	
+
+	on Initialize {
+		// ---- Desempaquetar parámetros ----
+		if (occurrence.parameters !== null && occurrence.parameters.length > 0) {
+			val p = occurrence.parameters.get(0)
+			if (p instanceof Map<?, ?>) {
+				val params = p as Map<String, Object>
+				if (params.containsKey("capacidad")) {
+                    capacidadMaxima = params.get("capacidad") as int
+				}
+			}
+		}
+        info("[EstacionamientoAgent] Listo para contar autos. Capacidad máxima: " + capacidadMaxima)
+	}
+
+	on AutoLlegaEvent {
+		// Registrar hora del primer auto
+		if (!primerAutoRegistrado) {
+			tiempoInicio = System.currentTimeMillis
+			primerAutoRegistrado = true
+			info("[EstacionamientoAgent] Primer auto ingresó en: " + tiempoInicio)
+		}
+
+		if (autosEstacionados < capacidadMaxima) {
+			autosEstacionados++
+			info("[EstacionamientoAgent] Ingresó un auto de la puerta " + occurrence.puertaId + ". Total: " +
+				autosEstacionados)
+
+            // Si justo ahora se alcanza la capacidad máxima
+			if (autosEstacionados == capacidadMaxima && !estacionamientoLlenoNotificado) {
+				tiempoLlenado = System.currentTimeMillis - tiempoInicio
+				info("[EstacionamientoAgent] ¡Capacidad máxima alcanzada! Tiempo de llenado: " + tiempoLlenado + " ms")
+
+                emit(new EstacionamientoLlenoEvent)
+				estacionamientoLlenoNotificado = true
+            }
+		} else {
+			autosRechazados++
+			warn(
+				"[EstacionamientoAgent] Auto rechazado (puerta " + occurrence.puertaId +
+					"). Estacionamiento lleno. Total rechazados: " + autosRechazados)
+		}
+	}
+	
+	private def warn(string : String) {
+		throw new UnsupportedOperationException("TODO: auto-generated method stub")
+	}
+
+	on Destroy {
+		info("[EstacionamientoAgent] Finalizando agente de conteo. Total final de autos: " + autosEstacionados)
+		info("=== ESTADÍSTICAS ===")
+		info("Total de autos ingresados: " + autosEstacionados)
+		info("Total de autos rechazados: " + autosRechazados)
+
+		if (primerAutoRegistrado) {
+			info("Tiempo total de llenado: " + tiempoLlenado + " ms (" + (tiempoLlenado / 1000.0) + " segundos)")
+	    } else {
+				info("No se registraron autos durante la simulación.")
+			}
+		}
+}

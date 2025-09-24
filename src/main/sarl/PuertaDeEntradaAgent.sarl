@@ -1,0 +1,49 @@
+package mi.estacionamiento.ejemplo
+
+import io.sarl.api.core.Initialize
+import io.sarl.api.core.Lifecycle
+import io.sarl.api.core.Logging
+import io.sarl.api.core.DefaultContextInteractions
+import io.sarl.api.core.Schedules
+import mi.estacionamiento.ejemplo.AutoLlegaEvent
+import mi.estacionamiento.ejemplo.EstacionamientoLlenoEvent
+import java.util.Map
+
+agent PuertaDeEntradaAgent {
+	uses Logging, Lifecycle, DefaultContextInteractions, Schedules
+
+	var tickMilisegundos = 1000
+	var puertaId = 1
+
+	on Initialize {
+		// ---- Desempaquetar parámetros correctamente ----
+		if (occurrence.parameters !== null && occurrence.parameters.length > 0) {
+			val paramObj = occurrence.parameters.get(0)
+			if (paramObj instanceof Map<?, ?>) {
+				val params = paramObj as Map<String, Object>
+
+				if (params.containsKey("idPuerta")) {
+                    puertaId = params.get("idPuerta") as int
+				}
+				if (params.containsKey("tick")) {
+                    tickMilisegundos = params.get("tick") as int
+                }
+			}
+		}
+
+		info("[Puerta #" + puertaId + "] Iniciando simulación. Enviar un auto cada " + (tickMilisegundos / 1000) + " segundo(s).")
+
+        // ---- Simular llegada de autos ----
+		task("simularLlegada").every(tickMilisegundos) [
+            val evento = new AutoLlegaEvent
+			evento.puertaId = puertaId
+            emit(evento)
+        ]
+	}
+
+	on EstacionamientoLlenoEvent {
+		info("[Puerta #" + puertaId + "] El estacionamiento está lleno. Deteniendo simulación.")
+		task("simularLlegada").cancel
+		killMe
+    }
+}

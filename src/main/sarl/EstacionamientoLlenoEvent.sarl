@@ -1,0 +1,4 @@
+package mi.estacionamiento.ejemplo
+
+event EstacionamientoLlenoEvent {
+}
