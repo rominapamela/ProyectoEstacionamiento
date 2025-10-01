@@ -1,6 +1,0 @@
-package mi.estacionamiento.ejemplo
-
-event AutoLlegaEvent {
-	var puertaId : int
-	
-}

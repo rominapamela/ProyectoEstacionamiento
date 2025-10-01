@@ -1,5 +1,8 @@
 package mi.estacionamiento.ejemplo;
 
+import com.itextpdf.text.Document;
+import com.itextpdf.text.Paragraph;
+import com.itextpdf.text.pdf.PdfWriter;
 import io.sarl.api.core.DefaultContextInteractions;
 import io.sarl.api.core.Destroy;
 import io.sarl.api.core.Initialize;
@@ -16,10 +19,12 @@ import io.sarl.lang.core.annotation.SarlSpecification;
 import io.sarl.lang.core.annotation.SyntheticMember;
 import io.sarl.lang.core.scoping.extensions.cast.PrimitiveCastExtensions;
 import jakarta.inject.Inject;
+import java.io.FileOutputStream;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.eclipse.xtext.xbase.lib.Exceptions;
 import org.eclipse.xtext.xbase.lib.Extension;
 import org.eclipse.xtext.xbase.lib.Pure;
 import org.eclipse.xtext.xbase.lib.XbaseGenerated;
@@ -31,17 +36,23 @@ import org.eclipse.xtext.xbase.lib.XbaseGenerated;
 public class EstacionamientoAgent extends Agent {
   private int capacidadMaxima = 20;
 
-  private int autosEstacionados = 0;
+  private int vehiculosEstacionados = 0;
 
   private boolean estacionamientoLlenoNotificado = false;
 
-  private int autosRechazados = 0;
+  private int vehiculosRechazados = 0;
+
+  private int autosEstacionados = 0;
+
+  private int motosEstacionadas = 0;
+
+  private int camionesEstacionados = 0;
 
   private long tiempoInicio = 0L;
 
   private long tiempoLlenado = 0L;
 
-  private boolean primerAutoRegistrado = false;
+  private boolean primerVehiculoRegistrado = false;
 
   private void $behaviorUnit$Initialize$0(final Initialize occurrence) {
     if (((occurrence.parameters != null) && (occurrence.parameters.length > 0))) {
@@ -56,59 +67,121 @@ public class EstacionamientoAgent extends Agent {
       }
     }
     Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
-    _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER.info(("[EstacionamientoAgent] Listo para contar autos. Capacidad máxima: " + Integer.valueOf(this.capacidadMaxima)));
+    _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER.info(("[EstacionamientoAgent] Listo para contar vehiculos. Capacidad máxima: " + Integer.valueOf(this.capacidadMaxima)));
   }
 
-  private void $behaviorUnit$AutoLlegaEvent$1(final AutoLlegaEvent occurrence) {
-    if ((!this.primerAutoRegistrado)) {
+  private void $behaviorUnit$VehiculoLlegaEvent$1(final VehiculoLlegaEvent occurrence) {
+    if ((!this.primerVehiculoRegistrado)) {
       this.tiempoInicio = System.currentTimeMillis();
-      this.primerAutoRegistrado = true;
+      this.primerVehiculoRegistrado = true;
       Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
-      _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER.info(("[EstacionamientoAgent] Primer auto ingresó en: " + Long.valueOf(this.tiempoInicio)));
+      _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER.info(("[EstacionamientoAgent] Primer vehiculo ingresó en: " + Long.valueOf(this.tiempoInicio)));
     }
-    if ((this.autosEstacionados < this.capacidadMaxima)) {
-      this.autosEstacionados++;
-      Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_1 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
-      _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_1.info(((("[EstacionamientoAgent] Ingresó un auto de la puerta " + Integer.valueOf(occurrence.puertaId)) + ". Total: ") + 
-        Integer.valueOf(this.autosEstacionados)));
-      if (((this.autosEstacionados == this.capacidadMaxima) && (!this.estacionamientoLlenoNotificado))) {
-        long _currentTimeMillis = System.currentTimeMillis();
-        this.tiempoLlenado = (_currentTimeMillis - this.tiempoInicio);
-        Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_2 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
-        _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_2.info((("[EstacionamientoAgent] ¡Capacidad máxima alcanzada! Tiempo de llenado: " + Long.valueOf(this.tiempoLlenado)) + " ms"));
-        DefaultContextInteractions _$CAPACITY_USE$IO_SARL_API_CORE_DEFAULTCONTEXTINTERACTIONS$CALLER = this.$CAPACITY_USE$IO_SARL_API_CORE_DEFAULTCONTEXTINTERACTIONS$CALLER();
-        EstacionamientoLlenoEvent _estacionamientoLlenoEvent = new EstacionamientoLlenoEvent();
-        _$CAPACITY_USE$IO_SARL_API_CORE_DEFAULTCONTEXTINTERACTIONS$CALLER.emit(_estacionamientoLlenoEvent);
-        this.estacionamientoLlenoNotificado = true;
+    if ((this.vehiculosEstacionados < this.capacidadMaxima)) {
+      this.vehiculosEstacionados++;
+      final String _switchValue = occurrence.tipoVehiculo;
+      if (_switchValue != null) {
+        switch (_switchValue) {
+          case "auto":
+            this.autosEstacionados++;
+            break;
+          case "moto":
+            this.motosEstacionadas++;
+            break;
+          case "camion":
+            this.camionesEstacionados++;
+            break;
+        }
       }
+      Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_1 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
+      _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_1.info(((((("[EstacionamientoAgent] Ingresó un " + occurrence.tipoVehiculo) + " por la puerta ") + 
+        Integer.valueOf(occurrence.puertaId)) + ". Total: ") + Integer.valueOf(this.vehiculosEstacionados)));
     } else {
-      this.autosRechazados++;
-      this.warn(
-        ((("[EstacionamientoAgent] Auto rechazado (puerta " + Integer.valueOf(occurrence.puertaId)) + 
-          "). Estacionamiento lleno. Total rechazados: ") + Integer.valueOf(this.autosRechazados)));
+      this.vehiculosRechazados++;
+      Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_2 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
+      _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_2.info(((("[EstacionamientoAgent] Vehículo rechazado (puerta " + Integer.valueOf(occurrence.puertaId)) + "). Total rechazados: ") + 
+        Integer.valueOf(this.vehiculosRechazados)));
+    }
+    if (((this.vehiculosEstacionados >= this.capacidadMaxima) && (!this.estacionamientoLlenoNotificado))) {
+      long _currentTimeMillis = System.currentTimeMillis();
+      this.tiempoLlenado = (_currentTimeMillis - this.tiempoInicio);
+      DefaultContextInteractions _$CAPACITY_USE$IO_SARL_API_CORE_DEFAULTCONTEXTINTERACTIONS$CALLER = this.$CAPACITY_USE$IO_SARL_API_CORE_DEFAULTCONTEXTINTERACTIONS$CALLER();
+      EstacionamientoLlenoEvent _estacionamientoLlenoEvent = new EstacionamientoLlenoEvent();
+      _$CAPACITY_USE$IO_SARL_API_CORE_DEFAULTCONTEXTINTERACTIONS$CALLER.emit(_estacionamientoLlenoEvent);
+      this.estacionamientoLlenoNotificado = true;
+      this.imprimirEstadisticasFinales();
+      this.guardarEstadisticasEnArchivo();
     }
   }
 
-  private void warn(final String string) {
-    throw new UnsupportedOperationException("TODO: auto-generated method stub");
-  }
-
-  private void $behaviorUnit$Destroy$2(final Destroy occurrence) {
+  private void imprimirEstadisticasFinales() {
     Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
-    _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER.info(("[EstacionamientoAgent] Finalizando agente de conteo. Total final de autos: " + Integer.valueOf(this.autosEstacionados)));
+    _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER.info(("[EstacionamientoAgent] Finalizando agente de conteo. Total final de vehiculos: " + Integer.valueOf(this.vehiculosEstacionados)));
     Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_1 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
     _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_1.info("=== ESTADÍSTICAS ===");
     Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_2 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
-    _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_2.info(("Total de autos ingresados: " + Integer.valueOf(this.autosEstacionados)));
+    _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_2.info(("Total de vehiculos ingresados: " + Integer.valueOf(this.vehiculosEstacionados)));
     Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_3 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
-    _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_3.info(("Total de autos rechazados: " + Integer.valueOf(this.autosRechazados)));
-    if (this.primerAutoRegistrado) {
-      Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_4 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
-      _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_4.info((((("Tiempo total de llenado: " + Long.valueOf(this.tiempoLlenado)) + " ms (") + Double.valueOf((this.tiempoLlenado / 1000.0))) + " segundos)"));
+    _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_3.info(("- Autos: " + Integer.valueOf(this.autosEstacionados)));
+    Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_4 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
+    _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_4.info(("- Motos: " + Integer.valueOf(this.motosEstacionadas)));
+    Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_5 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
+    _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_5.info(("- Camiones: " + Integer.valueOf(this.camionesEstacionados)));
+    Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_6 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
+    _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_6.info(("Total de vehiculos rechazados: " + Integer.valueOf(this.vehiculosRechazados)));
+    if (this.primerVehiculoRegistrado) {
+      Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_7 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
+      _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_7.info((((("Tiempo total de llenado: " + Long.valueOf(this.tiempoLlenado)) + " ms (") + Double.valueOf((this.tiempoLlenado / 1000.0))) + " segundos)"));
     } else {
-      Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_5 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
-      _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_5.info("No se registraron autos durante la simulación.");
+      Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_8 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
+      _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_8.info("No se registraron autos durante la simulación.");
     }
+  }
+
+  private void guardarEstadisticasEnArchivo() {
+    final Document documento = new Document();
+    try {
+      FileOutputStream _fileOutputStream = new FileOutputStream("estadisticas.pdf");
+      PdfWriter.getInstance(documento, _fileOutputStream);
+      documento.open();
+      Paragraph _paragraph = new Paragraph("=== ESTADÍSTICAS DEL ESTACIONAMIENTO ===");
+      documento.add(_paragraph);
+      Paragraph _paragraph_1 = new Paragraph(("Total de vehículos ingresados: " + Integer.valueOf(this.vehiculosEstacionados)));
+      documento.add(_paragraph_1);
+      Paragraph _paragraph_2 = new Paragraph(("- Autos: " + Integer.valueOf(this.autosEstacionados)));
+      documento.add(_paragraph_2);
+      Paragraph _paragraph_3 = new Paragraph(("- Motos: " + Integer.valueOf(this.motosEstacionadas)));
+      documento.add(_paragraph_3);
+      Paragraph _paragraph_4 = new Paragraph(("- Camiones: " + Integer.valueOf(this.camionesEstacionados)));
+      documento.add(_paragraph_4);
+      Paragraph _paragraph_5 = new Paragraph(("Total de vehículos rechazados: " + Integer.valueOf(this.vehiculosRechazados)));
+      documento.add(_paragraph_5);
+      if (this.primerVehiculoRegistrado) {
+        Paragraph _paragraph_6 = new Paragraph((((("Tiempo total de llenado: " + Long.valueOf(this.tiempoLlenado)) + " ms (") + Double.valueOf((this.tiempoLlenado / 1000.0))) + " segundos)"));
+        documento.add(_paragraph_6);
+      } else {
+        Paragraph _paragraph_7 = new Paragraph("No se registraron vehículos durante la simulación.");
+        documento.add(_paragraph_7);
+      }
+      Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
+      _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER.info("[EstacionamientoAgent] Estadísticas guardadas en \'estadisticas.pdf\'");
+    } catch (final Throwable _t) {
+      if (_t instanceof Exception) {
+        final Exception e = (Exception)_t;
+        Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_1 = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
+        String _message = e.getMessage();
+        _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER_1.error(("[EstacionamientoAgent] Error al generar PDF: " + _message));
+      } else {
+        throw Exceptions.sneakyThrow(_t);
+      }
+    } finally {
+      documento.close();
+    }
+  }
+
+  private void $behaviorUnit$Destroy$2(final Destroy occurrence) {
+    this.imprimirEstadisticasFinales();
+    this.guardarEstadisticasEnArchivo();
   }
 
   @Extension
@@ -171,10 +244,10 @@ public class EstacionamientoAgent extends Agent {
 
   @SyntheticMember
   @PerceptGuardEvaluator
-  private void $guardEvaluator$AutoLlegaEvent(final AutoLlegaEvent occurrence, final Collection<Runnable> ___SARLlocal_runnableCollection) {
+  private void $guardEvaluator$VehiculoLlegaEvent(final VehiculoLlegaEvent occurrence, final Collection<Runnable> ___SARLlocal_runnableCollection) {
     assert occurrence != null;
     assert ___SARLlocal_runnableCollection != null;
-    ___SARLlocal_runnableCollection.add(() -> $behaviorUnit$AutoLlegaEvent$1(occurrence));
+    ___SARLlocal_runnableCollection.add(() -> $behaviorUnit$VehiculoLlegaEvent$1(occurrence));
   }
 
   @SyntheticMember
@@ -183,7 +256,7 @@ public class EstacionamientoAgent extends Agent {
     super.$getSupportedEvents(toBeFilled);
     toBeFilled.add(Destroy.class);
     toBeFilled.add(Initialize.class);
-    toBeFilled.add(AutoLlegaEvent.class);
+    toBeFilled.add(VehiculoLlegaEvent.class);
   }
 
   @SyntheticMember
@@ -195,7 +268,7 @@ public class EstacionamientoAgent extends Agent {
     if (Initialize.class.isAssignableFrom(event)) {
       return true;
     }
-    if (AutoLlegaEvent.class.isAssignableFrom(event)) {
+    if (VehiculoLlegaEvent.class.isAssignableFrom(event)) {
       return true;
     }
     return false;
@@ -215,9 +288,9 @@ public class EstacionamientoAgent extends Agent {
       final var occurrence = (Initialize) event;
       $guardEvaluator$Initialize(occurrence, callbacks);
     }
-    if (AutoLlegaEvent.class.equals(eventType)) {
-      final var occurrence = (AutoLlegaEvent) event;
-      $guardEvaluator$AutoLlegaEvent(occurrence, callbacks);
+    if (VehiculoLlegaEvent.class.equals(eventType)) {
+      final var occurrence = (VehiculoLlegaEvent) event;
+      $guardEvaluator$VehiculoLlegaEvent(occurrence, callbacks);
     }
   }
 
@@ -234,17 +307,23 @@ public class EstacionamientoAgent extends Agent {
     EstacionamientoAgent other = (EstacionamientoAgent) obj;
     if (other.capacidadMaxima != this.capacidadMaxima)
       return false;
-    if (other.autosEstacionados != this.autosEstacionados)
+    if (other.vehiculosEstacionados != this.vehiculosEstacionados)
       return false;
     if (other.estacionamientoLlenoNotificado != this.estacionamientoLlenoNotificado)
       return false;
-    if (other.autosRechazados != this.autosRechazados)
+    if (other.vehiculosRechazados != this.vehiculosRechazados)
+      return false;
+    if (other.autosEstacionados != this.autosEstacionados)
+      return false;
+    if (other.motosEstacionadas != this.motosEstacionadas)
+      return false;
+    if (other.camionesEstacionados != this.camionesEstacionados)
       return false;
     if (other.tiempoInicio != this.tiempoInicio)
       return false;
     if (other.tiempoLlenado != this.tiempoLlenado)
       return false;
-    if (other.primerAutoRegistrado != this.primerAutoRegistrado)
+    if (other.primerVehiculoRegistrado != this.primerVehiculoRegistrado)
       return false;
     return super.equals(obj);
   }
@@ -256,12 +335,15 @@ public class EstacionamientoAgent extends Agent {
     int result = super.hashCode();
     final int prime = 31;
     result = prime * result + Integer.hashCode(this.capacidadMaxima);
-    result = prime * result + Integer.hashCode(this.autosEstacionados);
+    result = prime * result + Integer.hashCode(this.vehiculosEstacionados);
     result = prime * result + Boolean.hashCode(this.estacionamientoLlenoNotificado);
-    result = prime * result + Integer.hashCode(this.autosRechazados);
+    result = prime * result + Integer.hashCode(this.vehiculosRechazados);
+    result = prime * result + Integer.hashCode(this.autosEstacionados);
+    result = prime * result + Integer.hashCode(this.motosEstacionadas);
+    result = prime * result + Integer.hashCode(this.camionesEstacionados);
     result = prime * result + Long.hashCode(this.tiempoInicio);
     result = prime * result + Long.hashCode(this.tiempoLlenado);
-    result = prime * result + Boolean.hashCode(this.primerAutoRegistrado);
+    result = prime * result + Boolean.hashCode(this.primerVehiculoRegistrado);
     return result;
   }
 

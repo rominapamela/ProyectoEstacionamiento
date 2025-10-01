@@ -33,7 +33,7 @@ public class EstacionamientoBootAgent extends Agent {
     Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
     _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER.info("[BootAgent] Lanzando simulación...");
     Lifecycle _$CAPACITY_USE$IO_SARL_API_CORE_LIFECYCLE$CALLER = this.$CAPACITY_USE$IO_SARL_API_CORE_LIFECYCLE$CALLER();
-    Pair<String, Integer> _mappedTo = Pair.<String, Integer>of("capacidad", Integer.valueOf(10));
+    Pair<String, Integer> _mappedTo = Pair.<String, Integer>of("capacidad", Integer.valueOf(20));
     _$CAPACITY_USE$IO_SARL_API_CORE_LIFECYCLE$CALLER.spawn(EstacionamientoAgent.class, null, null, Collections.<Pair<String, Integer>>unmodifiableList(CollectionLiterals.<Pair<String, Integer>>newArrayList(_mappedTo)));
     Lifecycle _$CAPACITY_USE$IO_SARL_API_CORE_LIFECYCLE$CALLER_1 = this.$CAPACITY_USE$IO_SARL_API_CORE_LIFECYCLE$CALLER();
     Pair<String, Integer> _mappedTo_1 = Pair.<String, Integer>of("idPuerta", Integer.valueOf(1));

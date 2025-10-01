@@ -6,21 +6,26 @@ import io.sarl.api.core.Logging
 import io.sarl.api.core.DefaultContextInteractions
 import io.sarl.api.core.Destroy
 import java.util.Map
-import mi.estacionamiento.ejemplo.AutoLlegaEvent
 import mi.estacionamiento.ejemplo.EstacionamientoLlenoEvent
+import com.itextpdf.text.Document
+import com.itextpdf.text.Paragraph
+import com.itextpdf.text.pdf.PdfWriter
+import java.io.FileOutputStream
 
 agent EstacionamientoAgent {
 	uses Logging, Lifecycle, DefaultContextInteractions
 
 	var capacidadMaxima = 20 // Valor por defecto
-	var autosEstacionados = 0
+	var vehiculosEstacionados = 0
 	var estacionamientoLlenoNotificado = false
-	var autosRechazados = 0
+	var vehiculosRechazados = 0
+	var autosEstacionados = 0
+	var motosEstacionadas = 0
+	var camionesEstacionados = 0
 	var tiempoInicio : long = 0L
 	var tiempoLlenado : long = 0L
-	var primerAutoRegistrado = false
+	var primerVehiculoRegistrado = false
 	
-
 	on Initialize {
 		// ---- Desempaquetar parámetros ----
 		if (occurrence.parameters !== null && occurrence.parameters.length > 0) {
@@ -32,52 +37,84 @@ agent EstacionamientoAgent {
 				}
 			}
 		}
-        info("[EstacionamientoAgent] Listo para contar autos. Capacidad máxima: " + capacidadMaxima)
+        info("[EstacionamientoAgent] Listo para contar vehiculos. Capacidad máxima: " + capacidadMaxima)
 	}
 
-	on AutoLlegaEvent {
-		// Registrar hora del primer auto
-		if (!primerAutoRegistrado) {
+	on VehiculoLlegaEvent {
+		// Registrar hora del primer vehiculo
+		if (!primerVehiculoRegistrado) {
 			tiempoInicio = System.currentTimeMillis
-			primerAutoRegistrado = true
-			info("[EstacionamientoAgent] Primer auto ingresó en: " + tiempoInicio)
+			primerVehiculoRegistrado = true
+			info("[EstacionamientoAgent] Primer vehiculo ingresó en: " + tiempoInicio)
 		}
-
-		if (autosEstacionados < capacidadMaxima) {
-			autosEstacionados++
-			info("[EstacionamientoAgent] Ingresó un auto de la puerta " + occurrence.puertaId + ". Total: " +
-				autosEstacionados)
-
-            // Si justo ahora se alcanza la capacidad máxima
-			if (autosEstacionados == capacidadMaxima && !estacionamientoLlenoNotificado) {
-				tiempoLlenado = System.currentTimeMillis - tiempoInicio
-				info("[EstacionamientoAgent] ¡Capacidad máxima alcanzada! Tiempo de llenado: " + tiempoLlenado + " ms")
-
-                emit(new EstacionamientoLlenoEvent)
-				estacionamientoLlenoNotificado = true
-            }
+		if (vehiculosEstacionados < capacidadMaxima) {
+			vehiculosEstacionados++
+			// Clasificar por tipo
+			switch (occurrence.tipoVehiculo) {
+				case "auto": autosEstacionados++
+				case "moto": motosEstacionadas++
+				case "camion": camionesEstacionados++
+			}
+			info("[EstacionamientoAgent] Ingresó un " + occurrence.tipoVehiculo + " por la puerta " +
+					occurrence.puertaId + ". Total: " + vehiculosEstacionados)
 		} else {
-			autosRechazados++
-			warn(
-				"[EstacionamientoAgent] Auto rechazado (puerta " + occurrence.puertaId +
-					"). Estacionamiento lleno. Total rechazados: " + autosRechazados)
+			vehiculosRechazados++
+			info("[EstacionamientoAgent] Vehículo rechazado (puerta " + occurrence.puertaId + "). Total rechazados: " +
+				vehiculosRechazados)
+		}
+		if (vehiculosEstacionados >= capacidadMaxima && !estacionamientoLlenoNotificado) {
+			tiempoLlenado = System.currentTimeMillis - tiempoInicio
+			emit(new EstacionamientoLlenoEvent)
+			estacionamientoLlenoNotificado = true
+			imprimirEstadisticasFinales
+			guardarEstadisticasEnArchivo
 		}
 	}
-	
-	private def warn(string : String) {
-		throw new UnsupportedOperationException("TODO: auto-generated method stub")
+
+	private def imprimirEstadisticasFinales {
+		info("[EstacionamientoAgent] Finalizando agente de conteo. Total final de vehiculos: " + vehiculosEstacionados)
+		info("=== ESTADÍSTICAS ===")
+		info("Total de vehiculos ingresados: " + vehiculosEstacionados)
+		info("- Autos: " + autosEstacionados)
+		info("- Motos: " + motosEstacionadas)
+		info("- Camiones: " + camionesEstacionados)
+		info("Total de vehiculos rechazados: " + vehiculosRechazados)
+		if (primerVehiculoRegistrado) {
+			info("Tiempo total de llenado: " + tiempoLlenado + " ms (" + (tiempoLlenado / 1000.0) + " segundos)")
+	    } else {
+	    	info("No se registraron autos durante la simulación.")
+		}
+	}
+
+	private def guardarEstadisticasEnArchivo {
+		val documento = new Document()
+		try {
+			PdfWriter.getInstance(documento, new FileOutputStream("estadisticas.pdf"))
+        		documento.open()
+			documento.add(new Paragraph("=== ESTADÍSTICAS DEL ESTACIONAMIENTO ==="))
+			documento.add(new Paragraph("Total de vehículos ingresados: " + vehiculosEstacionados))
+			documento.add(new Paragraph("- Autos: " + autosEstacionados))
+			documento.add(new Paragraph("- Motos: " + motosEstacionadas))
+        	documento.add(new Paragraph("- Camiones: " + camionesEstacionados))
+        	documento.add(new Paragraph("Total de vehículos rechazados: " + vehiculosRechazados))
+        	if (primerVehiculoRegistrado) {
+				documento.add(new Paragraph("Tiempo total de llenado: " + tiempoLlenado + " ms (" + 
+                (tiempoLlenado / 1000.0) + " segundos)"))
+			} else {
+            	documento.add(new Paragraph("No se registraron vehículos durante la simulación."))
+			}
+			info("[EstacionamientoAgent] Estadísticas guardadas en 'estadisticas.pdf'")
+		} catch (e : Exception) {
+			error("[EstacionamientoAgent] Error al generar PDF: " + e.message)
+		} finally {
+			documento.close
+    	}
 	}
 
 	on Destroy {
-		info("[EstacionamientoAgent] Finalizando agente de conteo. Total final de autos: " + autosEstacionados)
-		info("=== ESTADÍSTICAS ===")
-		info("Total de autos ingresados: " + autosEstacionados)
-		info("Total de autos rechazados: " + autosRechazados)
+		// Si por algún motivo se destruye, también aseguramos guardar estadísticas
+		imprimirEstadisticasFinales
+		guardarEstadisticasEnArchivo
+	}
 
-		if (primerAutoRegistrado) {
-			info("Tiempo total de llenado: " + tiempoLlenado + " ms (" + (tiempoLlenado / 1000.0) + " segundos)")
-	    } else {
-				info("No se registraron autos durante la simulación.")
-			}
-		}
 }

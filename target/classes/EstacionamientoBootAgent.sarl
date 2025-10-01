@@ -13,7 +13,7 @@ agent EstacionamientoBootAgent {
 
         // Crear el agente Estacionamiento con capacidad parametrizada
 		// Se pasa un Mapa como único parámetro (Object[] -> posición 0)
-		spawn(EstacionamientoAgent, null, null, #["capacidad" -> 10]) // Capacidad de 10 autos
+		spawn(EstacionamientoAgent, null, null, #["capacidad" -> 20]) // Capacidad de 20 vehiculos
 		// Crear dos puertas con parámetros
 		spawn(PuertaDeEntradaAgent, null, null, #["idPuerta" -> 1, "tick" -> 1000])
         spawn(PuertaDeEntradaAgent, null, null, #["idPuerta" -> 2, "tick" -> 1500])

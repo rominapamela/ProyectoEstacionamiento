@@ -17,9 +17,13 @@ import io.sarl.lang.core.annotation.SyntheticMember;
 import io.sarl.lang.core.scoping.extensions.cast.PrimitiveCastExtensions;
 import jakarta.inject.Inject;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import org.eclipse.xtext.xbase.lib.CollectionLiterals;
 import org.eclipse.xtext.xbase.lib.Extension;
 import org.eclipse.xtext.xbase.lib.Procedures.Procedure1;
 import org.eclipse.xtext.xbase.lib.Pure;
@@ -32,7 +36,9 @@ import org.eclipse.xtext.xbase.lib.XbaseGenerated;
 public class PuertaDeEntradaAgent extends Agent {
   private int tickMilisegundos = 1000;
 
-  private int puertaId = 1;
+  private int puertaId = 0;
+
+  private final Random random = new Random();
 
   private void $behaviorUnit$Initialize$0(final Initialize occurrence) {
     if (((occurrence.parameters != null) && (occurrence.parameters.length > 0))) {
@@ -52,12 +58,15 @@ public class PuertaDeEntradaAgent extends Agent {
       }
     }
     Logging _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER = this.$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER();
-    _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER.info((((("[Puerta #" + Integer.valueOf(this.puertaId)) + "] Iniciando simulación. Enviar un auto cada ") + Integer.valueOf((this.tickMilisegundos / 1000))) + " segundo(s)."));
+    _$CAPACITY_USE$IO_SARL_API_CORE_LOGGING$CALLER.info((((("[Puerta #" + Integer.valueOf(this.puertaId)) + "] Iniciando simulación. Enviar un vehiculo cada ") + Integer.valueOf((this.tickMilisegundos / 1000))) + " segundo(s)."));
     Schedules _$CAPACITY_USE$IO_SARL_API_CORE_SCHEDULES$CALLER = this.$CAPACITY_USE$IO_SARL_API_CORE_SCHEDULES$CALLER();
     Schedules _$CAPACITY_USE$IO_SARL_API_CORE_SCHEDULES$CALLER_1 = this.$CAPACITY_USE$IO_SARL_API_CORE_SCHEDULES$CALLER();
     final Procedure1<Agent> _function = (Agent it) -> {
-      final AutoLlegaEvent evento = new AutoLlegaEvent();
-      evento.puertaId = this.puertaId;
+      final VehiculoLlegaEvent evento = new VehiculoLlegaEvent();
+      int _nextInt = this.random.nextInt(2);
+      evento.puertaId = (1 + _nextInt);
+      final List<String> tipos = Collections.<String>unmodifiableList(CollectionLiterals.<String>newArrayList("auto", "moto", "camion"));
+      evento.tipoVehiculo = tipos.get(this.random.nextInt(tipos.size()));
       DefaultContextInteractions _$CAPACITY_USE$IO_SARL_API_CORE_DEFAULTCONTEXTINTERACTIONS$CALLER = this.$CAPACITY_USE$IO_SARL_API_CORE_DEFAULTCONTEXTINTERACTIONS$CALLER();
       _$CAPACITY_USE$IO_SARL_API_CORE_DEFAULTCONTEXTINTERACTIONS$CALLER.emit(evento);
     };

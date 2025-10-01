@@ -5,6 +5,7 @@ import io.sarl.lang.core.annotation.SarlElementType;
 import io.sarl.lang.core.annotation.SarlSpecification;
 import io.sarl.lang.core.annotation.SyntheticEventConstructor;
 import io.sarl.lang.core.annotation.SyntheticMember;
+import java.util.Objects;
 import org.eclipse.xtext.xbase.lib.Pure;
 import org.eclipse.xtext.xbase.lib.XbaseGenerated;
 import org.eclipse.xtext.xbase.lib.util.ToStringBuilder;
@@ -13,20 +14,37 @@ import org.eclipse.xtext.xbase.lib.util.ToStringBuilder;
 @SarlElementType(15)
 @XbaseGenerated
 @SuppressWarnings("all")
-public class AutoLlegaEvent extends Event {
+public class VehiculoLlegaEvent extends Event {
   public int puertaId;
+
+  public String tipoVehiculo;
 
   @SyntheticMember
   @SyntheticEventConstructor
-  public AutoLlegaEvent() {
+  public VehiculoLlegaEvent() {
     super();
   }
 
   @SyntheticMember
   @SyntheticEventConstructor
-  public AutoLlegaEvent(final int puertaId) {
+  public VehiculoLlegaEvent(final int puertaId) {
     super();
     this.puertaId = puertaId;
+  }
+
+  @SyntheticMember
+  @SyntheticEventConstructor
+  public VehiculoLlegaEvent(final String tipoVehiculo) {
+    super();
+    this.tipoVehiculo = tipoVehiculo;
+  }
+
+  @SyntheticMember
+  @SyntheticEventConstructor
+  public VehiculoLlegaEvent(final int puertaId, final String tipoVehiculo) {
+    super();
+    this.puertaId = puertaId;
+    this.tipoVehiculo = tipoVehiculo;
   }
 
   @Override
@@ -39,8 +57,10 @@ public class AutoLlegaEvent extends Event {
       return false;
     if (getClass() != obj.getClass())
       return false;
-    AutoLlegaEvent other = (AutoLlegaEvent) obj;
+    VehiculoLlegaEvent other = (VehiculoLlegaEvent) obj;
     if (other.puertaId != this.puertaId)
+      return false;
+    if (!Objects.equals(this.tipoVehiculo, other.tipoVehiculo))
       return false;
     return super.equals(obj);
   }
@@ -52,19 +72,21 @@ public class AutoLlegaEvent extends Event {
     int result = super.hashCode();
     final int prime = 31;
     result = prime * result + Integer.hashCode(this.puertaId);
+    result = prime * result + Objects.hashCode(this.tipoVehiculo);
     return result;
   }
 
   /**
-   * Returns a String representation of the AutoLlegaEvent event's attributes only.
+   * Returns a String representation of the VehiculoLlegaEvent event's attributes only.
    */
   @SyntheticMember
   @Pure
   protected void toString(final ToStringBuilder builder) {
     super.toString(builder);
     builder.add("puertaId", this.puertaId);
+    builder.add("tipoVehiculo", this.tipoVehiculo);
   }
 
   @SyntheticMember
-  private static final long serialVersionUID = 1973827351L;
+  private static final long serialVersionUID = 4041681461L;
 }

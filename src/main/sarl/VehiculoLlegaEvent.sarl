@@ -1,0 +1,6 @@
+package mi.estacionamiento.ejemplo
+
+event VehiculoLlegaEvent {
+	var puertaId : int
+	var tipoVehiculo : String // Ej: "auto", "moto", "camion"
+}
